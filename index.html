@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>PPTX → Video & HTML AI App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      margin: 0;
+      padding: 0;
+    }
+    header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #020617;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+    }
+    header span {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    main {
+      max-width: 960px;
+      margin: 2rem auto;
+      padding: 0 1rem 2rem;
+    }
+    .panel {
+      background: #020617;
+      border: 1px solid #1f2937;
+      border-radius: 0.5rem;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .panel h2 {
+      margin-top: 0;
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .col {
+      flex: 1 1 280px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      margin-bottom: 0.25rem;
+      color: #9ca3af;
+    }
+    input[type="file"],
+    select,
+    textarea,
+    input[type="text"] {
+      width: 100%;
+      padding: 0.5rem;
+      border-radius: 0.375rem;
+      border: 1px solid #374151;
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 0.85rem;
+    }
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+    button {
+      padding: 0.6rem 1.2rem;
+      border-radius: 0.375rem;
+      border: none;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: #2563eb;
+      color: #f9fafb;
+      margin-right: 0.5rem;
+    }
+    button.secondary {
+      background: #4b5563;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .status {
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+      color: #9ca3af;
+      white-space: pre-line;
+    }
+    .output-block {
+      border-radius: 0.375rem;
+      border: 1px dashed #374151;
+      padding: 0.75rem;
+      font-size: 0.8rem;
+      background: #020617;
+      margin-top: 0.5rem;
+      word-break: break-word;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 0.5rem;
+    }
+    .chip {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      background: #020617;
+    }
+    a {
+      color: #38bdf8;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    @media (max-width: 640px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>PPTX → Video & HTML AI Studio</h1>
+    <span>Local-first front-end · Wire your own backend / LLM endpoints</span>
+  </div>
+</header>
+
+<main>
+  <!-- Upload & basic config -->
+  <section class="panel">
+    <h2>1. Source PPTX & global options</h2>
+    <div class="row">
+      <div class="col">
+        <label for="pptxFile">PPTX file</label>
+        <input id="pptxFile" type="file" accept=".pptx" />
+        <div class="status" id="fileStatus">No file selected.</div>
+      </div>
+      <div class="col">
+        <label for="llmEndpoint">LLM / backend endpoint URL</label>
+        <input id="llmEndpoint" type="text" placeholder="https://localhost:8000/api/pptx-ai" />
+        <label for="apiKey">API key / token (optional)</label>
+        <input id="apiKey" type="text" placeholder="Leave empty for local-only" />
+      </div>
+    </div>
+    <div class="row" style="margin-top:1rem;">
+      <div class="col">
+        <label for="mode">Primary mode</label>
+        <select id="mode">
+          <option value="video">PPTX → narrated video</option>
+          <option value="html">PPTX → interactive HTML</option>
+          <option value="both">Both: video + HTML</option>
+        </select>
+      </div>
+      <div class="col">
+        <label for="language">Narration / UI language</label>
+        <input id="language" type="text" value="en" />
+      </div>
+    </div>
+  </section>
+
+  <!-- AI prompt & slide handling -->
+  <section class="panel">
+    <h2>2. AI narration & layout instructions</h2>
+    <div class="row">
+      <div class="col">
+        <label for="systemPrompt">System prompt (LLM style / persona)</label>
+        <textarea id="systemPrompt" placeholder="You are an expert presenter. Generate concise narration per slide and suggest visual pacing."></textarea>
+      </div>
+      <div class="col">
+        <label for="userPrompt">User prompt (project-specific)</label>
+        <textarea id="userPrompt" placeholder="Turn this PPTX into a 5–7 minute explainer video and a clean HTML page with sections per slide."></textarea>
+      </div>
+    </div>
+    <div class="row" style="margin-top:1rem;">
+      <div class="col">
+        <label for="slideRange">Slide range (e.g. 1-10, 3,5,7)</label>
+        <input id="slideRange" type="text" placeholder="Leave empty for all slides" />
+      </div>
+      <div class="col">
+        <label for="maxDuration">Target video duration (minutes)</label>
+        <input id="maxDuration" type="text" value="7" />
+      </div>
+    </div>
+  </section>
+
+  <!-- Actions -->
+  <section class="panel">
+    <h2>3. Run conversion</h2>
+    <div>
+      <button id="btnAnalyze">Analyze PPTX (LLM pre-pass)</button>
+      <button id="btnConvert" class="secondary">Convert to video / HTML</button>
+      <div class="status" id="runStatus">Idle.</div>
+    </div>
+  </section>
+
+  <!-- Outputs -->
+  <section class="panel">
+    <h2>4. Outputs & artifacts</h2>
+    <div class="row">
+      <div class="col">
+        <label>LLM analysis / narration plan</label>
+        <div class="output-block" id="analysisOutput">No analysis yet.</div>
+      </div>
+      <div class="col">
+        <label>HTML export</label>
+        <div class="output-block" id="htmlOutput">No HTML yet.</div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:1rem;">
+      <div class="col">
+        <label>Video export</label>
+        <div class="output-block" id="videoOutput">
+          No video yet.
+        </div>
+      </div>
+      <div class="col">
+        <label>Artifacts</label>
+        <div class="chips" id="artifactChips">
+          <!-- dynamic chips: JSON, subtitles, audio tracks, etc. -->
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const pptxFileInput = document.getElementById('pptxFile');
+  const fileStatus = document.getElementById('fileStatus');
+  const llmEndpointInput = document.getElementById('llmEndpoint');
+  const apiKeyInput = document.getElementById('apiKey');
+  const modeSelect = document.getElementById('mode');
+  const languageInput = document.getElementById('language');
+  const systemPromptInput = document.getElementById('systemPrompt');
+  const userPromptInput = document.getElementById('userPrompt');
+  const slideRangeInput = document.getElementById('slideRange');
+  const maxDurationInput = document.getElementById('maxDuration');
+  const btnAnalyze = document.getElementById('btnAnalyze');
+  const btnConvert = document.getElementById('btnConvert');
+  const runStatus = document.getElementById('runStatus');
+  const analysisOutput = document.getElementById('analysisOutput');
+  const htmlOutput = document.getElementById('htmlOutput');
+  const videoOutput = document.getElementById('videoOutput');
+  const artifactChips = document.getElementById('artifactChips');
+
+  let currentFile = null;
+
+  pptxFileInput.addEventListener('change', () => {
+    const file = pptxFileInput.files[0];
+    currentFile = file || null;
+    if (!file) {
+      fileStatus.textContent = 'No file selected.';
+      return;
+    }
+    fileStatus.textContent = `Selected: ${file.name} (${Math.round(file.size / 1024)} KB)`;
+  });
+
+  function setBusy(isBusy, label) {
+    btnAnalyze.disabled = isBusy;
+    btnConvert.disabled = isBusy;
+    runStatus.textContent = label || (isBusy ? 'Working…' : 'Idle.');
+  }
+
+  function addArtifactChip(label, href) {
+    const chip = document.createElement('div');
+    chip.className = 'chip';
+    if (href) {
+      const link = document.createElement('a');
+      link.href = href;
+      link.target = '_blank';
+      link.textContent = label;
+      chip.appendChild(link);
+    } else {
+      chip.textContent = label;
+    }
+    artifactChips.appendChild(chip);
+  }
+
+  async function callBackend(action) {
+    if (!currentFile) {
+      alert('Select a PPTX file first.');
+      return null;
+    }
+    const endpoint = llmEndpointInput.value.trim();
+    if (!endpoint) {
+      alert('Set your backend / LLM endpoint URL.');
+      return null;
+    }
+
+    const formData = new FormData();
+    formData.append('file', currentFile);
+    formData.append('action', action); // "analyze" | "convert"
+    formData.append('mode', modeSelect.value);
+    formData.append('language', languageInput.value.trim());
+    formData.append('system_prompt', systemPromptInput.value.trim());
+    formData.append('user_prompt', userPromptInput.value.trim());
+    formData.append('slide_range', slideRangeInput.value.trim());
+    formData.append('max_duration_minutes', maxDurationInput.value.trim());
+
+    const headers = {};
+    const apiKey = apiKeyInput.value.trim();
+    if (apiKey) {
+      headers['Authorization'] = `Bearer ${apiKey}`;
+    }
+
+    try {
+      setBusy(true, `Calling backend: ${action}…`);
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers,
+        body: formData
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json(); // expected JSON contract
+      setBusy(false, 'Done.');
+      return data;
+    } catch (err) {
+      console.error(err);
+      setBusy(false, 'Error.');
+      alert('Backend error: ' + err.message);
+      return null;
+    }
+  }
+
+  btnAnalyze.addEventListener('click', async () => {
+    const data = await callBackend('analyze');
+    if (!data) return;
+
+    // expected fields (adjust to your backend contract)
+    // data.analysis_text: string
+    // data.slide_summary: array
+    analysisOutput.textContent =
+      data.analysis_text ||
+      JSON.stringify(data, null, 2);
+
+    artifactChips.innerHTML = '';
+    if (Array.isArray(data.slide_summary)) {
+      addArtifactChip(`Slide summary (${data.slide_summary.length} slides)`);
+    }
+  });
+
+  btnConvert.addEventListener('click', async () => {
+    const data = await callBackend('convert');
+    if (!data) return;
+
+    // expected fields (adjust to your backend contract)
+    // data.html: string
+    // data.video_url: string
+    // data.subtitles_url: string
+    // data.audio_tracks: array
+    htmlOutput.textContent = data.html || 'No HTML returned.';
+    if (data.video_url) {
+      videoOutput.innerHTML =
+        `Video ready: <a href="${data.video_url}" target="_blank">${data.video_url}</a>`;
+    } else {
+      videoOutput.textContent = 'No video URL returned.';
+    }
+
+    artifactChips.innerHTML = '';
+    if (data.subtitles_url) {
+      addArtifactChip('Subtitles (VTT/SRT)', data.subtitles_url);
+    }
+    if (Array.isArray(data.audio_tracks)) {
+      data.audio_tracks.forEach((track, idx) => {
+        addArtifactChip(`Audio track #${idx + 1}`, track.url || '#');
+      });
+    }
+    if (data.raw_json) {
+      addArtifactChip('Raw JSON spec');
+    }
+  });
+</script>
+</body>
+</html>
